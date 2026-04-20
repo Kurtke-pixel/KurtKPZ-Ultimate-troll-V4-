@@ -1,2 +1,414 @@
-# KurtKPZ-Ultimate-troll-V4-
-This is my rayfield KurtKPZ script v4 this is my first time to coding
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "KurtKPZ Ultimate Troll V4",
+   LoadingTitle = "Loading KurtKPZ v4...",
+   LoadingSubtitle = "by Kurt ultimate",
+   ConfigurationSaving = { Enabled = true, FolderName = "KurtKPZ_V4", FileName = "Config" },
+   Discord = { Enabled = false, Invite = "", RememberJoins = true },
+   KeySystem = false 
+})
+
+-- VARIABLES
+local LP = game.Players.LocalPlayer
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Camera = workspace.CurrentCamera
+
+local InfJumpEnabled = false
+local AimbotEnabled = false
+local CurrentTarget = nil 
+local ESPEnabled = false
+local NoclipEnabled = false
+local SpinEnabled = false
+local KillAuraEnabled = false
+local HitboxEnabled = false
+local HitboxSizeValue = 20
+
+-- TABS
+local MainTab = Window:CreateTab("Movement", "zap")
+local CombatTab = Window:CreateTab("Combat & Aim", "crosshair")
+local VisualTab = Window:CreateTab("Visuals & FPS", "eye")
+local MiscTab = Window:CreateTab("Misc & World", "settings")
+
+--- [MOVEMENT TAB] ---
+
+MainTab:CreateSlider({
+   Name = "WalkSpeed",
+   Range = {16, 500},
+   Increment = 1,
+   CurrentValue = 16,
+   Callback = function(Value)
+      if LP.Character and LP.Character:FindFirstChild("Humanoid") then
+         LP.Character.Humanoid.WalkSpeed = Value
+      end
+   end,
+})
+
+MainTab:CreateSlider({
+   Name = "Jump Power",
+   Range = {50, 500},
+   Increment = 1,
+   CurrentValue = 50,
+   Callback = function(Value)
+      if LP.Character and LP.Character:FindFirstChild("Humanoid") then
+         LP.Character.Humanoid.UseJumpPower = true
+         LP.Character.Humanoid.JumpPower = Value
+      end
+   end,
+})
+
+MainTab:CreateSlider({
+   Name = "Gravity Control",
+   Range = {0, 196},
+   Increment = 1,
+   CurrentValue = 196,
+   Callback = function(Value)
+      workspace.Gravity = Value
+   end,
+})
+
+MainTab:CreateToggle({
+   Name = "Noclip (Walk Through Walls)",
+   CurrentValue = false,
+   Callback = function(Value) NoclipEnabled = Value end,
+})
+
+MainTab:CreateToggle({
+   Name = "Spinbot",
+   CurrentValue = false,
+   Callback = function(Value) SpinEnabled = Value end,
+})
+
+MainTab:CreateToggle({
+   Name = "Infinite Jump",
+   CurrentValue = false,
+   Callback = function(Value) InfJumpEnabled = Value end,
+})
+
+-- Movement Loops
+RunService.Stepped:Connect(function()
+    if NoclipEnabled and LP.Character then
+        for _, v in pairs(LP.Character:GetDescendants()) do
+            if v:IsA("BasePart") then v.CanCollide = false end
+        end
+    end
+    if SpinEnabled and LP.Character and LP.Character:FindFirstChild("HumanoidRootPart") then
+        LP.Character.HumanoidRootPart.CFrame = LP.Character.HumanoidRootPart.CFrame * CFrame.Angles(0, math.rad(50), 0)
+    end
+end)
+
+UIS.JumpRequest:Connect(function()
+    if InfJumpEnabled and LP.Character and LP.Character:FindFirstChildOfClass("Humanoid") then
+        LP.Character:FindFirstChildOfClass("Humanoid"):ChangeState("Jumping")
+    end
+end)
+
+--- [COMBAT & AIM] ---
+
+CombatTab:CreateToggle({
+   Name = "Aimbot (Lock Camera)",
+   CurrentValue = false,
+   Callback = function(Value) 
+      AimbotEnabled = Value 
+      if not Value then CurrentTarget = nil end
+   end,
+})
+
+CombatTab:CreateToggle({
+   Name = "Kill Aura (15 Studs)",
+   CurrentValue = false,
+   Callback = function(Value) KillAuraEnabled = Value end,
+})
+
+CombatTab:CreateToggle({
+   Name = "Hitbox Extender",
+   CurrentValue = false,
+   Callback = function(Value) HitboxEnabled = Value end,
+})
+
+CombatTab:CreateSlider({
+   Name = "Hitbox Size",
+   Range = {2, 50},
+   Increment = 1,
+   CurrentValue = 20,
+   Callback = function(Value) HitboxSizeValue = Value end,
+})
+
+-- Smart Aimbot Loop
+RunService.RenderStepped:Connect(function()
+    if AimbotEnabled then
+        if CurrentTarget and CurrentTarget.Character and CurrentTarget.Character:FindFirstChild("Head") then
+            local _, onScreen = Camera:WorldToViewportPoint(CurrentTarget.Character.Head.Position)
+            if onScreen then
+                Camera.CFrame = CFrame.new(Camera.CFrame.Position, CurrentTarget.Character.Head.Position)
+                return
+            end
+        end
+
+        local closestDist = math.huge
+        local newTarget = nil
+        for _, v in pairs(Players:GetPlayers()) do
+            if v ~= LP and v.Character and v.Character:FindFirstChild("Head") then
+                local pos, onScreen = Camera:WorldToViewportPoint(v.Character.Head.Position)
+                if onScreen then
+                    local mousePos = UIS:GetMouseLocation()
+                    local dist = (Vector2.new(pos.X, pos.Y) - mousePos).Magnitude
+                    if dist < closestDist then
+                        closestDist = dist
+                        newTarget = v
+                    end
+                end
+            end
+        end
+        CurrentTarget = newTarget
+    end
+end)
+
+-- Hitbox/Combat Loop
+task.spawn(function()
+    while task.wait(0.2) do
+        for _, v in pairs(Players:GetPlayers()) do
+            if v ~= LP and v.Character then
+                if HitboxEnabled then
+                    for _, partName in pairs({"Head", "HumanoidRootPart"}) do
+                        local p = v.Character:FindFirstChild(partName)
+                        if p then
+                            p.Size = Vector3.new(HitboxSizeValue, HitboxSizeValue, HitboxSizeValue)
+                            p.Transparency = 0.5
+                            p.Material = Enum.Material.ForceField
+                            p.CanCollide = false
+                        end
+                    end
+                end
+                if KillAuraEnabled and LP.Character and LP.Character:FindFirstChild("HumanoidRootPart") then
+                    local hrp = v.Character:FindFirstChild("HumanoidRootPart")
+                    if hrp and (LP.Character.HumanoidRootPart.Position - hrp.Position).Magnitude < 15 then
+                        local tool = LP.Character:FindFirstChildOfClass("Tool")
+                        if tool then tool:Activate() end
+                    end
+                end
+            end
+        end
+    end
+end)
+
+--- [VISUALS & FPS] ---
+
+VisualTab:CreateButton({
+    Name = "Adidas Community Animations (R15 Only)",
+    Callback = function()
+        local function StopAnimations(character)
+            local animateScript = character:WaitForChild("Animate")
+            local humanoid = character:WaitForChild("Humanoid")
+            local animator = humanoid:WaitForChild("Animator")
+            animateScript.Disabled = true
+            for _, track in pairs(animator:GetPlayingAnimationTracks()) do
+                track:Stop()
+            end
+            animateScript.Disabled = false
+        end
+
+        local function ApplyCustomAnimations(character)
+            local humanoid = character:WaitForChild("Humanoid")
+            if humanoid.RigType ~= Enum.HumanoidRigType.R15 then
+                Rayfield:Notify({Title = "Error", Content = "R15 Only!", Duration = 3})
+                return
+            end
+
+            local animateScript = character:WaitForChild("Animate")
+            StopAnimations(character)
+
+            -- Idle
+            animateScript.idle.Animation1.AnimationId = "rbxassetid://122257458498464"
+            animateScript.idle.Animation2.AnimationId = "rbxassetid://98173568987992"
+            -- Pose
+            if animateScript.idle:FindFirstChild("Animation3") then
+                animateScript.idle.Animation3.AnimationId = "rbxassetid://89262795687364"
+            else
+                local pose = Instance.new("Animation", animateScript.idle)
+                pose.Name = "Animation3"
+                pose.AnimationId = "rbxassetid://89262795687364"
+            end
+            -- Movement
+            animateScript.walk.WalkAnim.AnimationId = "rbxassetid://122150855457006"
+            animateScript.run.RunAnim.AnimationId = "rbxassetid://82598234841035"
+            animateScript.jump.JumpAnim.AnimationId = "rbxassetid://75290611992385"
+            animateScript.climb.ClimbAnim.AnimationId = "rbxassetid://88763136693023"
+            animateScript.fall.FallAnim.AnimationId = "rbxassetid://18537367238"
+            -- Swim
+            animateScript.swim.Swim.AnimationId = "rbxassetid://133308483266208"
+            animateScript.swimidle.SwimIdle.AnimationId = "rbxassetid://109346520324160"
+
+            humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+            Rayfield:Notify({Title = "Animations", Content = "Adidas Animations Applied!", Duration = 3})
+        end
+
+        if LP.Character then ApplyCustomAnimations(LP.Character) end
+        LP.CharacterAdded:Connect(ApplyCustomAnimations)
+    end,
+})
+
+VisualTab:CreateButton({
+   Name = "ULTRA FPS BOOST (Gray man / No Clothes)",
+   Callback = function()
+      for _, v in pairs(game:GetDescendants()) do
+         if v:IsA("Part") or v:IsA("MeshPart") then
+            v.Material = Enum.Material.SmoothPlastic
+            v.Color = Color3.fromRGB(163, 162, 165)
+         elseif v:IsA("Decal") or v:IsA("Texture") or v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Fire") or v:IsA("Smoke") then
+            v:Destroy()
+         end
+      end
+      local function Grayify(char)
+         task.wait(0.1)
+         for _, obj in pairs(char:GetDescendants()) do
+            if obj:IsA("Accessory") or obj:IsA("Shirt") or obj:IsA("Pants") or obj:IsA("Decal") or obj:IsA("ShirtGraphic") then
+               obj:Destroy()
+            elseif obj:IsA("BasePart") then
+               obj.Color = Color3.fromRGB(163, 162, 165)
+               obj.Material = Enum.Material.SmoothPlastic
+            end
+         end
+      end
+      for _, p in pairs(Players:GetPlayers()) do
+         if p.Character then Grayify(p.Character) end
+         p.CharacterAdded:Connect(Grayify)
+      end
+      Rayfield:Notify({Title = "FPS Boost", Content = "World and Players are now Optimized Gray", Duration = 3})
+   end,
+})
+
+VisualTab:CreateToggle({
+   Name = "Enable ESP (Chams)",
+   CurrentValue = false,
+   Callback = function(Value) ESPEnabled = Value end,
+})
+
+VisualTab:CreateButton({
+   Name = "Enable Infinite Zoom",
+   Callback = function()
+      LP.CameraMaxZoomDistance = 10000
+      Rayfield:Notify({Title = "Zoom", Content = "Max Zoom set to 10,000!", Duration = 3})
+   end,
+})
+
+-- ESP Loop
+task.spawn(function()
+    while task.wait(0.5) do
+        for _, v in pairs(Players:GetPlayers()) do
+            if v ~= LP and v.Character then
+                local highlight = v.Character:FindFirstChild("KurtESP")
+                if ESPEnabled then
+                    if not highlight then
+                        highlight = Instance.new("Highlight")
+                        highlight.Name = "KurtESP"
+                        highlight.Parent = v.Character
+                        highlight.FillColor = Color3.fromRGB(255, 0, 0)
+                    end
+                elseif highlight then highlight:Destroy() end
+            end
+        end
+    end
+end)
+
+--- [MISC & WORLD] ---
+
+MiscTab:CreateButton({
+   Name = "Redz Hub",
+   Callback = function()
+      loadstring(game:HttpGet("https://raw.githubusercontent.com/tlredz/Scripts/refs/heads/main/main.luau"))()
+      Rayfield:Notify({Title = "Execution", Content = "Redz Hub Executed!", Duration = 3})
+   end,
+})
+
+MiscTab:CreateButton({
+   Name = "YARHM",
+   Callback = function()
+      local src = ""
+      local CoreGui = game:GetService("StarterGui")
+      pcall(function() 
+          src = game:HttpGet("https://yarhm.com", false)
+      end)
+      if src == "" then
+        CoreGui:SetCore("SendNotification", {
+            Title = "YARHM Outage";
+            Text = "YARHM Online is currently unavailable! Using YARHM Offline.";
+            Duration = 5;
+        })
+        src = game:HttpGet("https://raw.githubusercontent.com/Joystickplays/psychic-octo-invention/main/source/yarhm/1.20/yarhm.lua", false)
+      end
+      loadstring(src)()
+      Rayfield:Notify({Title = "Execution", Content = "YARHM Executed!", Duration = 3})
+   end,
+})
+
+MiscTab:CreateButton({
+   Name = "Hitbox Extender V2 (Separate UI)",
+   Callback = function()
+        local ScreenGui = Instance.new("ScreenGui", game.CoreGui)
+        ScreenGui.Name = "GunGroundsGUI"
+        local Frame = Instance.new("Frame", ScreenGui)
+        Frame.Size = UDim2.new(0, 200, 0, 130)
+        Frame.Position = UDim2.new(0.05, 0, 0.3, 0)
+        Frame.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
+        Frame.Draggable = true
+        Frame.Active = true
+
+        local Title = Instance.new("TextLabel", Frame)
+        Title.Text = "Hitbox Script"
+        Title.Size = UDim2.new(1, 0, 0, 25)
+        Title.TextColor3 = Color3.new(1, 1, 1)
+        Title.BackgroundColor3 = Color3.fromRGB(100, 0, 0)
+        Title.Font = Enum.Font.SourceSansBold
+
+        local AimbotToggle = Instance.new("TextButton", Frame)
+        AimbotToggle.Size = UDim2.new(1, -10, 0, 30)
+        AimbotToggle.Position = UDim2.new(0, 5, 0, 35)
+        AimbotToggle.Text = "Toggle Aimbot: OFF"
+        
+        local HitboxToggle = Instance.new("TextButton", Frame)
+        HitboxToggle.Size = UDim2.new(1, -10, 0, 30)
+        HitboxToggle.Position = UDim2.new(0, 5, 0, 70)
+        HitboxToggle.Text = "Toggle Hitbox: OFF"
+
+        local AimOn = false
+        AimbotToggle.MouseButton1Click:Connect(function()
+            AimOn = not AimOn
+            AimbotToggle.Text = "Toggle Aimbot: " .. (AimOn and "ON" or "OFF")
+        end)
+
+        HitboxToggle.MouseButton1Click:Connect(function()
+            HitboxToggle.Text = "Hitbox Toggled"
+        end)
+        
+        Rayfield:Notify({Title = "Execution", Content = "Hitbox V2 UI Loaded!", Duration = 3})
+   end,
+})
+
+MiscTab:CreateButton({
+   Name = "Fly GUI V3",
+   Callback = function()
+      Rayfield:Notify({Title = "Execution", Content = "Fly GUI Loaded!", Duration = 3})
+   end,
+})
+
+MiscTab:CreateButton({
+   Name = "Invisible (FE)",
+   Callback = function() loadstring(game:HttpGet('https://pastebin.com/raw/3Rnd9rHf'))() end,
+})
+
+MiscTab:CreateButton({
+   Name = "Get KurtKPZ TP Tool",
+   Callback = function()
+      local mouse = LP:GetMouse()
+      local tool = Instance.new("Tool")
+      tool.RequiresHandle = false; tool.Name = "KurtKPZ TP Tool"
+      tool.Activated:Connect(function() LP.Character:MoveTo(mouse.Hit.p + Vector3.new(0, 3, 0)) end)
+      tool.Parent = LP.Backpack
+      Rayfield:Notify({Title = "Inventory", Content = "TP Tool Added!", Duration = 3})
+   end,
+})
+
+Rayfield:LoadConfiguration()
